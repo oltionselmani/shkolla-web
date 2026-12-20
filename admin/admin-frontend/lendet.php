@@ -39,7 +39,7 @@ $lendet = $nx->index_lenda();
                                                ✏️ Edit
                                             </a>
                 
-                                            <a href='../admin-backend/lenda_fshi.php?id=".$l['id']."' 
+                                            <a href='../admin-backend/lenda_fshi.php?id=".(int)$l['id'].htmlspecialchars(csrf_query(), ENT_QUOTES)."' 
                                                class='btn btn-sm btn-outline-danger'
                                                onclick=\"return confirm('A je i sigurt që dëshiron ta fshish këtë lëndë?');\">
                                                🗑️ Fshi

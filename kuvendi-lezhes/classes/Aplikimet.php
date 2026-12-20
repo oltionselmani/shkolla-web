@@ -1,7 +1,8 @@
 <?php
 
 define('EMAIL_USER','oltionnselmani@gmail.com');
-define('EMAIL_PASS','xbrc uyeh dccc wdxg');
+// Fjalekalimi u hoq (ishte publik ne git dhe duhet revokuar). Shih config/config.example.php
+define('EMAIL_PASS','');
 
 
 include('Database.php');

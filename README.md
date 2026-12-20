@@ -20,23 +20,42 @@ Authentication lives in `llogaria/` (login, signup, logout).
 
 ```
 classes/     Database, User, Nxenesi, Aplikimet, Publikimet, Drejtimet + PHPMailer
-config/      config.php (BASE_URL)
+config/      config.php + bootstrap.php (settings, session, auth helpers); config.local.php (git-ignored secrets)
+deploy/      schema.sql, demo data generator, build script, DEPLOY.md
 css/  img/    static assets
 header.php   footer.php   index.php
 z-panevojshme/  scratch/older versions, not wired into the site
 ```
 
-## Setup
+## Setup (XAMPP)
 
 1. Copy the project into `htdocs/` under XAMPP and start Apache + MySQL.
-2. Create a MySQL database named `kuvendi-lezhes`.
-3. Connection settings are in `classes/Database.php` (defaults to `root` with an empty
-   password, as XAMPP ships).
-4. Adjust `BASE_URL` in `config/config.php` if the folder name differs.
+2. Create a MySQL database named `kuvendi-lezhes` (utf8mb4) and import `deploy/schema.sql`.
+   For test data, run `php deploy/generate_demo_data.php > deploy/demo_data.sql` and import it too.
+3. Connection settings default to XAMPP (`root`, empty password, database `kuvendi-lezhes`).
+   To change them, copy `config/config.example.php` to `config/config.local.php` and edit it.
+   `config.local.php` is git-ignored: database and email passwords never go into git.
+4. Set `BASE_URL` in `config/config.local.php` if the folder name differs
+   (default `http://localhost/kuvendi-lezhes/`).
 5. Open the site at the URL set in `BASE_URL`.
 
-Outgoing mail uses PHPMailer over Gmail SMTP; the credentials are defined at the top of
-`classes/Aplikimet.php`.
+Outgoing mail uses PHPMailer over Gmail SMTP. Put the account and an App Password in
+`MAIL_USER` / `MAIL_PASS` in `config/config.local.php`; with them empty, no email is sent.
+
+## Putting it online
+
+See [deploy/DEPLOY.md](deploy/DEPLOY.md) (free hosting on InfinityFree, demo data only).
+
+## Security notes
+
+- Every page checks the role of the logged-in user (`require_role()` in `config/bootstrap.php`).
+- Parents see only their own children; teachers see and grade only their homeroom class.
+- All SQL uses prepared statements.
+- Uploads are checked by their real content (JPG/PNG/GIF/WEBP only) and get random names;
+  `.htaccess` files stop scripts from running in upload folders.
+- Application documents (birth certificate, report card) are not publicly reachable; teachers open
+  them through `prof/dokument.php`.
+- Delete/approve/reject links carry a CSRF token.
 
 ## Note
 

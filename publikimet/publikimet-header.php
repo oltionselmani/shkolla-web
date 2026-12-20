@@ -1,12 +1,6 @@
-
 <?php
-require_once('../config/config.php');
-session_start();
-
-if(!isset($_SESSION['is_publisher']) || !$_SESSION['is_publisher']) {
-    header("Location: ../llogaria/login_form.php");
-    exit;
-}
+require_once __DIR__ . '/../config/config.php';
+require_role('publisher');
 
 $prind_id   = $_SESSION['user_id'];
 $prind_emri = $_SESSION['user_name'];

@@ -1,6 +1,7 @@
 <?php
+require_once __DIR__ . '/../config/config.php';
+require_role('prind');
 include('../classes/Nxenesi.php'); 
-include('../config/config.php');
 
 $error_text = [];
 
@@ -45,7 +46,8 @@ if($_SERVER['REQUEST_METHOD'] == 'POST') {
     if(!$drejtimi_id) $error_text[] = "Ju lutemi zgjidhni drejtimin.";
 
     // prind_id
-    $prind_id = intval($_POST['prind_id'] ?? 0);
+    // Prindi merret nga sesioni, jo nga forma (përndryshe dikush mund ta lidhë nxënësin me prind tjetër)
+    $prind_id = current_user_id();
     if(!$prind_id) $error_text[] = "Prindi nuk është i identifikuar.";
 
 

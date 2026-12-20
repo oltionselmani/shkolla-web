@@ -10,6 +10,11 @@ $id = filter_var($id, FILTER_VALIDATE_INT);
 
 $nxenesi_data = $nx->find($id);
 
+// Prindi sheh vetëm fëmijët e vet
+if($nxenesi_data && !$nx->eshte_femija_i_prindit($id, current_user_id())) {
+    $nxenesi_data = null;
+}
+
 if(!$nxenesi_data){
     echo "<div class='container my-5'>
             <div class='alert alert-danger text-center shadow-sm'>

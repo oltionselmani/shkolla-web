@@ -25,11 +25,8 @@ if($_SERVER['REQUEST_METHOD']=='POST') {
     // Password
     if(isset($_POST['password']) && !empty($_POST['password'])) {
 
-        $password=trim(strip_tags(htmlspecialchars($_POST['password'])));
-
-        if(strlen($password)<7) {
-            $error[]="Password-i duhet te perbehet nga se paku 8 karaktere!";
-        }
+        // Fjalëkalimi nuk ndryshohet (as htmlspecialchars, as strip_tags); krahasohet me hash-in.
+        $password=(string) $_POST['password'];
 
     }
     else {

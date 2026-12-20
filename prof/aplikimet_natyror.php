@@ -83,13 +83,13 @@ $result = $aplikimet->aplikimet_sipas_drejtimi_dhe_status($drejtim_natyror_id, '
                                     <div class="d-flex justify-content-center gap-2">
 
                                         <!-- Qertifikata -->
-                                        <img src="../public/public-backend/uploads/<?= htmlspecialchars($row['qertifikata_lindjes']); ?>" 
+                                        <img src="dokument.php?f=<?= urlencode($row['qertifikata_lindjes']); ?>" 
                                              class="doc-thumb"
                                              data-bs-toggle="modal" 
                                              data-bs-target="#qertModal<?= $row['id']; ?>">
 
                                         <!-- Deftesa -->
-                                        <img src="../public/public-backend/uploads/<?= htmlspecialchars($row['deftesa']); ?>" 
+                                        <img src="dokument.php?f=<?= urlencode($row['deftesa']); ?>" 
                                              class="doc-thumb"
                                              data-bs-toggle="modal" 
                                              data-bs-target="#deftModal<?= $row['id']; ?>">
@@ -116,7 +116,7 @@ $result = $aplikimet->aplikimet_sipas_drejtimi_dhe_status($drejtim_natyror_id, '
                                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                       </div>
                                       <div class="modal-body text-center">
-                                        <img src="../public/public-backend/uploads/<?= htmlspecialchars($row['qertifikata_lindjes']); ?>" 
+                                        <img src="dokument.php?f=<?= urlencode($row['qertifikata_lindjes']); ?>" 
                                              class="img-fluid rounded-3">
                                       </div>
                                     </div>
@@ -135,7 +135,7 @@ $result = $aplikimet->aplikimet_sipas_drejtimi_dhe_status($drejtim_natyror_id, '
                                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                       </div>
                                       <div class="modal-body text-center">
-                                        <img src="../public/public-backend/uploads/<?= htmlspecialchars($row['deftesa']); ?>" 
+                                        <img src="dokument.php?f=<?= urlencode($row['deftesa']); ?>" 
                                              class="img-fluid rounded-3">
                                       </div>
                                     </div>
@@ -148,12 +148,12 @@ $result = $aplikimet->aplikimet_sipas_drejtimi_dhe_status($drejtim_natyror_id, '
 
                                     <div class="d-flex justify-content-center gap-2">
 
-                                        <a href="aprovo_natyror.php?id=<?= $row['id'] ?>"
+                                        <a href="aprovo_natyror.php?id=<?= (int)$row['id'] ?><?= e(csrf_query()) ?>"
                                            class="btn btn-success btn-sm px-3 shadow-sm">
                                            <i class="bi bi-check-lg"></i>
                                         </a>
 
-                                        <a href="refuzo_natyror.php?id=<?= $row['id'] ?>"
+                                        <a href="refuzo_natyror.php?id=<?= (int)$row['id'] ?><?= e(csrf_query()) ?>"
                                            class="btn btn-danger btn-sm px-3 shadow-sm">
                                            <i class="bi bi-x-lg"></i>
                                         </a>

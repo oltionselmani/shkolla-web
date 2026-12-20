@@ -1,6 +1,6 @@
 <?php
 
-include('Database.php');
+require_once __DIR__ . '/Database.php';
 
 class User extends Database {
 
@@ -10,12 +10,11 @@ class User extends Database {
 
     try {
 
-        $sql = "
-            INSERT INTO users (emri, mbiemri, telefoni, email, password)
-            VALUES ('$emri', '$mbiemri', '$telefoni', '$email', '$password')
-        ";
-
-        $this->conn->query($sql);
+        $this->run(
+            "INSERT INTO users (emri, mbiemri, telefoni, email, password) VALUES (?, ?, ?, ?, ?)",
+            'sssss',
+            [$emri, $mbiemri, $telefoni, $email, $password]
+        );
 
         echo "<script>
                 alert('Llogaria u krijua me sukses!');
@@ -35,6 +34,7 @@ class User extends Database {
         }
 
         // Error tjeter
+        error_log('Signup error: ' . $e->getMessage());
         echo "<script>
                 alert('Ndodhi një gabim gjatë regjistrimit. Provo përsëri.');
                 window.history.back();
@@ -47,43 +47,49 @@ class User extends Database {
 
     public function login($email,$password) {
 
-        $sql="SELECT * FROM users WHERE email='$email' LIMIT 1";
-        $result=$this->conn->query($sql);
-    
-        if($result->num_rows > 0) {
-    
-            $user = $result->fetch_assoc();
-    
-            if(password_verify($password,$user['password'])) {
-    
-                session_start();
-    
+        $user = $this->fetchOne("SELECT * FROM users WHERE email = ? LIMIT 1", 's', [$email]);
+
+        // Llogaritë e vjetra u regjistruan me fjalëkalimin të kaluar nga
+        // trim(strip_tags(htmlspecialchars(...))). E kontrollojmë edhe atë formë që të mos bllokohen.
+        $legacy = trim(strip_tags(htmlspecialchars($password)));
+
+        if($user && (password_verify($password, $user['password']) || password_verify($legacy, $user['password']))) {
+
+                app_session_start();
+                // ID e re e sesionit pas login-it (mbrojtje nga session fixation)
+                session_regenerate_id(true);
+
+                // Pastro rolet e mëparshme
+                foreach (APP_ROLE_FLAGS as $flag) {
+                    unset($_SESSION[$flag]);
+                }
+
                 // Session
-                $_SESSION['user_id']   = $user['id'];
+                $_SESSION['user_id']   = (int) $user['id'];
                 $_SESSION['user_name'] = $user['emri'];
                 $_SESSION['user_foto'] = $user['foto'];
                 $_SESSION['roli']      = $user['roli'];
-    
+
                 // Rolet
                 if($user['roli'] == 'member') {
                     $_SESSION['is_member'] = true;
                     header('Location: ../index.php');
                     exit;
                 }
-    
+
                 if($user['roli'] == 'admin') {
                     $_SESSION['is_admin'] = true;
                     header('Location: ../admin/admin-dashboard.php');
                     exit;
                 }
-    
+
                 if($user['roli'] == 'prof') {
                     $_SESSION['is_prof'] = true;
                     $_SESSION['kujdestar_klasa'] = $user['kujdestar_klasa'];
                     header('Location: ../prof/prof-dashboard.php');
                     exit;
                 }
-    
+
                 if($user['roli'] == 'prind') {
                     $_SESSION['is_prind'] = true;
                     header('Location: ../prind/prind-dashboard.php');
@@ -95,38 +101,33 @@ class User extends Database {
                     header('Location: ../publikimet/publikim-dashboard.php');
                     exit;
                 }
-    
-            } else {
-                echo "<script>alert('Email ose Password nuk jane valide!');</script>";
-                  echo "<script>window.location.href = 'login_form.php'</script>";
-            }
-    
+
+                // Rol i panjohur
+                header('Location: ../index.php');
+                exit;
+
         } else {
-            echo "<script>alert('Email ose Password nuk jane valide!');</>";
+            echo "<script>alert('Email ose Password nuk jane valide!');</script>";
             echo "<script>window.location.href = 'login_form.php'</script>";
         }
     }
 
 
     public function index_drejtimi(){
-        $sql="select * from drejtimet";
-        $results=$this->conn->query($sql);
-        return $results->fetch_all(MYSQLI_ASSOC);
+        return $this->fetchAll("SELECT * FROM drejtimet");
     }
 
 
     public function logout() {
-        session_start();
+        app_session_start();
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $p = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
+        }
         session_destroy();
         header('Location: ../index.php');
     }
-
-
-
-
-
-
-
 
 
 
@@ -142,8 +143,7 @@ class User extends Database {
             )
             ORDER BY n.klasa ASC
         ";
-        $result = $this->conn->query($sql);
-        return $result->fetch_all(MYSQLI_ASSOC);
+        return $this->fetchAll($sql);
     }
 
 
@@ -156,12 +156,11 @@ class User extends Database {
                 FROM users 
                 WHERE roli = 'prof' 
                 AND kujdestar_klasa IS NOT NULL
-                AND id != $prof_id
+                AND id != ?
             )
             ORDER BY n.klasa ASC
         ";
-        $result = $this->conn->query($sql);
-        return $result->fetch_all(MYSQLI_ASSOC);
+        return $this->fetchAll($sql, 'i', [(int) $prof_id]);
     }
 
 
@@ -172,53 +171,44 @@ class User extends Database {
             WHERE roli='prof'
             ORDER BY emri ASC
         ";
-        $result = $this->conn->query($sql);
-        return $result->fetch_all(MYSQLI_ASSOC);
+        return $this->fetchAll($sql);
     }
 
 
     public function caktoKujdestarin($prof_id, $klasa) {
 
-        $klasa_safe = $this->conn->real_escape_string($klasa);
-        $sql_check = "
-            SELECT * FROM users 
-            WHERE roli='prof' 
-            AND kujdestar_klasa='$klasa_safe'
-            AND id != $prof_id
-        ";
-        $res = $this->conn->query($sql_check);
+        $prof_id = (int) $prof_id;
+
+        $res = $this->run(
+            "SELECT id FROM users WHERE roli='prof' AND kujdestar_klasa = ? AND id != ?",
+            'si',
+            [$klasa, $prof_id]
+        )->get_result();
+
         if($res->num_rows > 0) {
             return false; 
         }
 
-        $sql = "UPDATE users SET kujdestar_klasa='$klasa_safe' WHERE id=$prof_id";
-        return $this->conn->query($sql);
-
-
-
+        $this->run("UPDATE users SET kujdestar_klasa = ? WHERE id = ? AND roli = 'prof'", 'si', [$klasa, $prof_id]);
+        return true;
     }
 
     public function find($id) {
-        $sql = "SELECT * FROM users WHERE id='$id' LIMIT 1";
-        $res = $this->conn->query($sql);
-        return $res->fetch_assoc();
+        return $this->fetchOne("SELECT * FROM users WHERE id = ? LIMIT 1", 'i', [(int) $id]);
     }
 
 
     public function indexProfa() {
-        $sql = "SELECT * FROM users WHERE roli='prof' ORDER BY emri ASC";
-        $result = $this->conn->query($sql);
-        return $result->fetch_all(MYSQLI_ASSOC);
+        return $this->fetchAll("SELECT * FROM users WHERE roli='prof' ORDER BY emri ASC");
     }
 
     public function kerkoProfa($search) {
-        $search = $this->conn->real_escape_string($search);
+        $like = '%' . $search . '%';
         $sql = "SELECT * FROM users 
                 WHERE roli='prof' 
-                AND (emri LIKE '%$search%' OR mbiemri LIKE '%$search%' OR email LIKE '%$search%')
+                AND (emri LIKE ? OR mbiemri LIKE ? OR email LIKE ?)
                 ORDER BY emri ASC";
-        $result = $this->conn->query($sql);
-        return $result->fetch_all(MYSQLI_ASSOC);
+        return $this->fetchAll($sql, 'sss', [$like, $like, $like]);
     }
 
 
@@ -227,87 +217,81 @@ class User extends Database {
 
     // Update prof
     public function updateProf($id, $emri, $mbiemri, $email, $telefoni) {
-    
-        $sql = "UPDATE users 
-                SET emri='$emri', mbiemri='$mbiemri', email='$email', telefoni='$telefoni'
-                WHERE id=$id AND roli='prof'";
-    
-        if($this->conn->query($sql)) {
+
+        try {
+            $this->run(
+                "UPDATE users SET emri = ?, mbiemri = ?, email = ?, telefoni = ? WHERE id = ? AND roli = 'prof'",
+                'ssssi',
+                [$emri, $mbiemri, $email, $telefoni, (int) $id]
+            );
             echo "<script>
                     alert('Prof u përditësua me sukses!');
                     window.location.href = '".BASE_URL."admin/admin-frontend/profet.php';
-                  </>";
-        } else {
-            echo "Gabim: ".$this->conn->error;
+                  </script>";
+        } catch (mysqli_sql_exception $e) {
+            error_log('updateProf: ' . $e->getMessage());
+            echo $e->getCode() == 1062
+                ? "Gabim: ky email përdoret nga një llogari tjetër."
+                : "Gabim gjatë përditësimit.";
         }
     }
     
     // Delete prof
     public function deleteProf($id) {
-        $sql = "DELETE FROM users WHERE id=$id AND roli='prof'";
-        if($this->conn->query($sql)) {
-            echo "<script>
-                    alert('Prof u fshi me sukses!');
-
-                  </script>";
-                header('Location: admin-frontend/profet.php');
-        } else {
-            echo "Gabim: ".$this->conn->error;
+        try {
+            $this->run("DELETE FROM users WHERE id = ? AND roli = 'prof'", 'i', [(int) $id]);
+            header('Location: ../admin-frontend/profet.php');
+        } catch (mysqli_sql_exception $e) {
+            error_log('deleteProf: ' . $e->getMessage());
+            echo "Gabim gjatë fshirjes.";
         }
     }
 
 
     public function shtoProf($emri, $mbiemri, $telefoni, $email, $password){
 
-    
-
-        $check = $this->conn->query("SELECT * FROM users WHERE email='$email'");
+        $check = $this->run("SELECT id FROM users WHERE email = ?", 's', [$email])->get_result();
         if($check->num_rows > 0){
             return false; 
         }
-    
-        $sql = "INSERT INTO users (emri, mbiemri, telefoni, email, password, roli) 
-                VALUES ('$emri', '$mbiemri', '$telefoni', '$email', '$password', 'prof')";
-    
-        return $this->conn->query($sql);
+
+        $this->run(
+            "INSERT INTO users (emri, mbiemri, telefoni, email, password, roli) VALUES (?, ?, ?, ?, ?, 'prof')",
+            'sssss',
+            [$emri, $mbiemri, $telefoni, $email, $password]
+        );
+        return true;
     }
 
 
     public function gjej_prindin_sipas_email($email){
 
-    
-        $sql = "SELECT * FROM users 
-                WHERE email='$email' 
-                AND roli='prind' 
-                LIMIT 1";
-    
-        $result = $this->conn->query($sql);
-    
-        if($result->num_rows > 0){
-            return $result->fetch_assoc();
-        }
-    
-        return false;
+        $row = $this->fetchOne("SELECT * FROM users WHERE email = ? AND roli = 'prind' LIMIT 1", 's', [$email]);
+        return $row ?: false;
     }
 
 
 
     // Shto Nxenesit
     public function shto_nxenesin(string $emri,string $mbiemri,string $klasa, $drejtimi_id,$prind_id) {
-        
-        $sql="INSERT INTO nxenesit(emri,mbiemri,klasa,drejtim_id,prind_id) VALUES('$emri','$mbiemri','$klasa','$drejtimi_id',$prind_id)";
 
-        $this->conn->query($sql);
+        $this->run(
+            "INSERT INTO nxenesit (emri, mbiemri, klasa, drejtim_id, prind_id) VALUES (?, ?, ?, ?, ?)",
+            'sssii',
+            [$emri, $mbiemri, $klasa, (int) $drejtimi_id, (int) $prind_id]
+        );
 
          echo "<script>alert('Nxënësi u ruajt me sukses!'); window.location.href='nxenesi_shto_form.php';</script>";
 
     }
 
     public function shto_nxenesin_admin(string $emri,string $mbiemri,string $klasa, $drejtimi_id) {
-        
-        $sql="INSERT INTO nxenesit(emri,mbiemri,klasa,drejtim_id) VALUES('$emri','$mbiemri','$klasa','$drejtimi_id')";
 
-        $this->conn->query($sql);
+        $this->run(
+            "INSERT INTO nxenesit (emri, mbiemri, klasa, drejtim_id) VALUES (?, ?, ?, ?)",
+            'sssi',
+            [$emri, $mbiemri, $klasa, (int) $drejtimi_id]
+        );
 
          echo "<script>alert('Nxënësi u ruajt me sukses!'); window.location.href='nxenesi_shto_form.php';</script>";
 
@@ -316,54 +300,42 @@ class User extends Database {
 
 
     public function getUserById($id) {
-        $sql = "SELECT * FROM users WHERE id=$id LIMIT 1";
-        $result = $this->conn->query($sql);
-        return $result->fetch_assoc();
+        return $this->fetchOne("SELECT * FROM users WHERE id = ? LIMIT 1", 'i', [(int) $id]);
     }
-    
-    public function updateFoto($id, $foto) {
 
+    /**
+     * Ndryshon foton e profilit. $uploadDir është dosja ku ruhen fotot e profilit
+     * (përdoret për të fshirë foton e vjetër).
+     */
+    public function updateFoto($id, $foto, $uploadDir = null) {
 
-    $sqlOld = "SELECT foto FROM users WHERE id=$id LIMIT 1";
-    $result = $this->conn->query($sqlOld);
-    $user   = $result->fetch_assoc();
+        $id = (int) $id;
+        $user = $this->fetchOne("SELECT foto FROM users WHERE id = ? LIMIT 1", 'i', [$id]);
+        $oldFoto = safe_filename($user['foto'] ?? null);
 
-    $oldFoto = $user['foto'];
+        if($oldFoto && $oldFoto != 'default-profile.png') {
 
+            $dir = $uploadDir ?? (APP_ROOT . '/public/public-backend/uploads/profili/');
+            $oldPath = rtrim($dir, '/') . '/' . $oldFoto;
 
-    if(!empty($oldFoto) && $oldFoto != 'default-profile.png') {
-
-        $oldPath = "../public/public-backend/uploads/profili/" . $oldFoto;
-
-        if(file_exists($oldPath)) {
-            unlink($oldPath); 
+            if(file_exists($oldPath)) {
+                unlink($oldPath); 
+            }
         }
-    }
 
-    // Update databazen me foton e re
-    $sql = "UPDATE users SET foto='$foto' WHERE id=$id";
-    return $this->conn->query($sql);
-}
+        // Update databazen me foton e re
+        $this->run("UPDATE users SET foto = ? WHERE id = ?", 'si', [$foto, $id]);
+        return true;
+    }
 
     public function updateEmail($id, $email) {
-
-        $email = $this->conn->real_escape_string($email);
-    
-        $sql = "UPDATE users SET email='$email' WHERE id='$id'";
-        return $this->conn->query($sql);
+        $this->run("UPDATE users SET email = ? WHERE id = ?", 'si', [$email, (int) $id]);
+        return true;
     }
 
    public function emailExists($email, $currentUserId) {
-
-        $email = $this->conn->real_escape_string($email);
-    
-        $sql = "SELECT id FROM users 
-                WHERE email='$email' 
-                AND id != '$currentUserId'";
-    
-        $result = $this->conn->query($sql);
-    
-        return $result->num_rows > 0;
+        $res = $this->run("SELECT id FROM users WHERE email = ? AND id != ?", 'si', [$email, (int) $currentUserId])->get_result();
+        return $res->num_rows > 0;
     }
     
 
@@ -371,18 +343,8 @@ class User extends Database {
     
     public function updatePassword($id, $password) {
         $hash = password_hash($password, PASSWORD_DEFAULT);
-        $sql = "UPDATE users SET password='$hash' WHERE id=$id";
-        return $this->conn->query($sql);
+        $this->run("UPDATE users SET password = ? WHERE id = ?", 'si', [$hash, (int) $id]);
+        return true;
     }
-    
-
-
-
-
-
-
-
 
 }
-
-?>

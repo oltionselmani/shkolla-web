@@ -36,7 +36,7 @@
                             <div class="d-flex justify-content-center gap-2">
 
                                 <?php if(!empty($row['qertifikata_lindjes'])): ?>
-                                    <img src="../public/public-backend/uploads/<?= htmlspecialchars($row['qertifikata_lindjes']); ?>" 
+                                    <img src="dokument.php?f=<?= urlencode($row['qertifikata_lindjes']); ?>" 
                                          class="doc-thumb"
                                          data-bs-toggle="modal" 
                                          data-bs-target="#qertModal<?= $row['id']; ?>">
@@ -49,7 +49,7 @@
                                                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                                 </div>
                                                 <div class="modal-body text-center">
-                                                    <img src="../public/public-backend/uploads/<?= htmlspecialchars($row['qertifikata_lindjes']); ?>" 
+                                                    <img src="dokument.php?f=<?= urlencode($row['qertifikata_lindjes']); ?>" 
                                                          class="img-fluid rounded-3">
                                                 </div>
                                             </div>
@@ -58,7 +58,7 @@
                                 <?php endif; ?>
 
                                 <?php if(!empty($row['deftesa'])): ?>
-                                    <img src="../public/public-backend/uploads/<?= htmlspecialchars($row['deftesa']); ?>" 
+                                    <img src="dokument.php?f=<?= urlencode($row['deftesa']); ?>" 
                                          class="doc-thumb"
                                          data-bs-toggle="modal" 
                                          data-bs-target="#deftModal<?= $row['id']; ?>">
@@ -71,7 +71,7 @@
                                                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                                 </div>
                                                 <div class="modal-body text-center">
-                                                    <img src="../public/public-backend/uploads/<?= htmlspecialchars($row['deftesa']); ?>" 
+                                                    <img src="dokument.php?f=<?= urlencode($row['deftesa']); ?>" 
                                                          class="img-fluid rounded-3">
                                                 </div>
                                             </div>

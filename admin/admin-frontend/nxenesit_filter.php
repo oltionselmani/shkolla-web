@@ -83,7 +83,7 @@ if($drejtim_id && $klasa){
 
                         <td>
                             <a href="<?= BASE_URL ?>admin/admin-frontend/nxenesi_edit_form.php?id=<?php echo $nx['id']; ?>" class="btn btn-warning btn-sm my-1" >Edit</a>
-                            <a href="<?= BASE_URL ?>admin/admin-backend/nxenesi_fshi.php?id=<?php echo $nx['id']; ?>" class="btn btn-danger btn-sm my-1"   onclick="return confirm('A je i sigurt që dëshiron ta fshish këtë nxënës?');">Fshi</a>
+                            <a href="<?= BASE_URL ?>admin/admin-backend/nxenesi_fshi.php?id=<?= (int)$nx['id'] ?><?= e(csrf_query()) ?>" class="btn btn-danger btn-sm my-1"   onclick="return confirm('A je i sigurt që dëshiron ta fshish këtë nxënës?');">Fshi</a>
                         </td>
     
                         <td>

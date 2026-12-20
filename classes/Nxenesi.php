@@ -1,34 +1,51 @@
 <?php
 
-include('Database.php');
+require_once __DIR__ . '/Database.php';
 
 class Nxenesi extends Database {
 
     // Lista e Nxenesve
     public function index() {
-
-        $sql="SELECT * FROM nxenesit";
-        $result=$this->conn->query($sql);
-        return $result->fetch_all(MYSQLI_ASSOC);
-
+        return $this->fetchAll("SELECT * FROM nxenesit");
     }
 
     // Find
     public function find($id) {
-        
-        $sql="SELECT * FROM nxenesit WHERE id='$id' limit 1";
-        $result=$this->conn->query($sql);
-        return $result->fetch_assoc();
+        return $this->fetchOne("SELECT * FROM nxenesit WHERE id = ? LIMIT 1", 'i', [(int) $id]);
+    }
 
+    /** A është ky nxënës fëmija i këtij prindi? */
+    public function eshte_femija_i_prindit($nxenesi_id, $prind_id): bool {
+        $row = $this->fetchOne(
+            "SELECT id FROM nxenesit WHERE id = ? AND prind_id = ? LIMIT 1",
+            'ii',
+            [(int) $nxenesi_id, (int) $prind_id]
+        );
+        return $row !== null;
+    }
+
+    /** A është ky nxënës në klasën ku profesori është kujdestar? */
+    public function eshte_ne_klasen_e_profit($nxenesi_id, $prof_id): bool {
+        $row = $this->fetchOne(
+            "SELECT n.id
+             FROM nxenesit n
+             JOIN users u ON u.id = ? AND u.roli = 'prof'
+             WHERE n.id = ? AND u.kujdestar_klasa IS NOT NULL AND u.kujdestar_klasa <> '' AND n.klasa = u.kujdestar_klasa
+             LIMIT 1",
+            'ii',
+            [(int) $prof_id, (int) $nxenesi_id]
+        );
+        return $row !== null;
     }
 
     // Search
     public function kerko_nxenesin() {
 
-        $search = isset($_POST['search']) ? $_POST['search'] : '';
+        $search = isset($_POST['search']) ? (string) $_POST['search'] : '';
     
         if ($search != '') {
-    
+
+            $like = '%' . $search . '%';
             $sql = "
                 SELECT 
                     n.*,
@@ -38,37 +55,37 @@ class Nxenesi extends Database {
                 LEFT JOIN drejtimet d ON n.drejtim_id = d.id
                 LEFT JOIN users p ON n.prind_id = p.id
                 WHERE 
-                    n.emri LIKE '%$search%' 
-                    OR n.mbiemri LIKE '%$search%'
-                    OR d.drejtimi LIKE '%$search%'
-                    OR p.emri LIKE '%$search%'
-                    OR p.mbiemri LIKE '%$search%'
+                    n.emri LIKE ? 
+                    OR n.mbiemri LIKE ?
+                    OR d.drejtimi LIKE ?
+                    OR p.emri LIKE ?
+                    OR p.mbiemri LIKE ?
             ";
+            return $this->fetchAll($sql, 'sssss', [$like, $like, $like, $like, $like]);
     
-        } else {
-    
-            $sql = "
-                SELECT 
-                    n.*,
-                    d.drejtimi,
-                    CONCAT(p.emri,' ',p.mbiemri) AS prindi
-                FROM nxenesit n
-                LEFT JOIN drejtimet d ON n.drejtim_id = d.id
-                LEFT JOIN users p ON n.prind_id = p.id
-                ORDER BY n.created_at ASC
-            ";
         }
-    
-        $result = $this->conn->query($sql);
-        return $result->fetch_all(MYSQLI_ASSOC);
+
+        $sql = "
+            SELECT 
+                n.*,
+                d.drejtimi,
+                CONCAT(p.emri,' ',p.mbiemri) AS prindi
+            FROM nxenesit n
+            LEFT JOIN drejtimet d ON n.drejtim_id = d.id
+            LEFT JOIN users p ON n.prind_id = p.id
+            ORDER BY n.created_at ASC
+        ";
+        return $this->fetchAll($sql);
     }
 
     // Shto Nxenesit
     public function shto_nxenesin(string $emri,string $mbiemri,string $klasa, $drejtimi_id,$prind_id) {
-        
-        $sql="INSERT INTO nxenesit(emri,mbiemri,klasa,drejtim_id,prind_id) VALUES('$emri','$mbiemri','$klasa','$drejtimi_id','$prind_id')";
 
-        $this->conn->query($sql);
+        $this->run(
+            "INSERT INTO nxenesit (emri, mbiemri, klasa, drejtim_id, prind_id) VALUES (?, ?, ?, ?, ?)",
+            'sssii',
+            [$emri, $mbiemri, $klasa, (int) $drejtimi_id, (int) $prind_id]
+        );
 
          echo "<script>alert('Nxënësi u ruajt me sukses!'); window.location.href='nxenesi_shto_form.php';</script>";
 
@@ -89,22 +106,17 @@ class Nxenesi extends Database {
             LEFT JOIN users u ON n.prind_id = u.id
             ORDER BY n.created_at DESC
         ";
-    
-        $result = $this->conn->query($sql);
-        return $result->fetch_all(MYSQLI_ASSOC);
+        return $this->fetchAll($sql);
     }
 
     // Editimi i Nxenesit
     public function perditeso_nxenesin($id,$emri,$mbiemri,$klasa,$drejtimi_id){
-    
-       $sql="UPDATE nxenesit 
-             SET emri='$emri',
-                 mbiemri='$mbiemri',
-                 klasa='$klasa',
-                 drejtim_id='$drejtimi_id'
-             WHERE id='$id' LIMIT 1";
-    
-       $this->conn->query($sql);
+
+       $this->run(
+           "UPDATE nxenesit SET emri = ?, mbiemri = ?, klasa = ?, drejtim_id = ? WHERE id = ? LIMIT 1",
+           'sssii',
+           [$emri, $mbiemri, $klasa, (int) $drejtimi_id, (int) $id]
+       );
     
        echo "<script>alert('Nxenesi u ruajt me sukses!'); window.location.href='../admin-frontend/nxenesit.php';</script>";
        exit;
@@ -122,23 +134,22 @@ class Nxenesi extends Database {
             FROM nxenesit n
             LEFT JOIN users p ON n.prind_id = p.id
             LEFT JOIN drejtimet d ON n.drejtim_id = d.id
-            WHERE n.id = '$id' 
+            WHERE n.id = ? 
             LIMIT 1
         ";
-    
-        $result = $this->conn->query($sql);
-        return $result->fetch_assoc();
+        return $this->fetchOne($sql, 'i', [(int) $id]);
     }
 
     // Fshirja e Nxenesve
     public function fshi_nxenesin($id) {
-    
-        $sql="DELETE FROM nxenesit WHERE id='$id'";
-        $this->conn->query($sql);
+
+        $id = (int) $id;
+        // Notat e nxënësit fshihen bashkë me të
+        $this->run("DELETE FROM notat WHERE nxenesi_id = ?", 'i', [$id]);
+        $this->run("DELETE FROM nxenesit WHERE id = ?", 'i', [$id]);
     
          echo "<script>alert('Nxenesi u fshie me sukses!'); window.location.href='../admin-frontend/nxenesit.php';</script>";
 
-        
     }
 
 
@@ -149,27 +160,24 @@ class Nxenesi extends Database {
     // Lendet
 
      public function save_lenda($lenda){
-        $sql="insert into lendet(lenda)values('$lenda')";
-        $this->conn->query($sql);
+        $this->run("INSERT INTO lendet (lenda) VALUES (?)", 's', [$lenda]);
         echo "<script>alert('Lënda u ruajt me sukses!'); window.location.href='../admin-frontend/lenda_shto_form.php';</script>";
     }
 
     public function index_lenda(){
-        $sql="select * from lendet";
-        $results=$this->conn->query($sql);
-        return $results->fetch_all(MYSQLI_ASSOC);
+        return $this->fetchAll("SELECT * FROM lendet");
     }
 
     public function update_lenda($id, $lenda){
-        $sql = "UPDATE lendet SET lenda='$lenda' WHERE id='$id'";
-        $this->conn->query($sql);
+        $this->run("UPDATE lendet SET lenda = ? WHERE id = ?", 'si', [$lenda, (int) $id]);
         echo "<script>window.location.href='../admin-frontend/lendet.php';</script>";
     }
 
 
     public function fshi_lenden($id){
-        $sql = "DELETE FROM lendet WHERE id='$id'";
-        $this->conn->query($sql);
+        $id = (int) $id;
+        $this->run("DELETE FROM notat WHERE lenda_id = ?", 'i', [$id]);
+        $this->run("DELETE FROM lendet WHERE id = ?", 'i', [$id]);
 
         header('Location: ../admin-frontend/lendet.php');
     }
@@ -179,9 +187,7 @@ class Nxenesi extends Database {
     //Drejtimet
 
     public function index_drejtimi(){
-        $sql="select * from drejtimet";
-        $results=$this->conn->query($sql);
-        return $results->fetch_all(MYSQLI_ASSOC);
+        return $this->fetchAll("SELECT * FROM drejtimet");
     }
 
     public function nxenesit_sipas_drejtimi_dhe_klase($drejtim_id, $klasa) {
@@ -198,12 +204,11 @@ class Nxenesi extends Database {
             FROM nxenesit n
             LEFT JOIN drejtimet d ON n.drejtim_id = d.id
             LEFT JOIN users u ON n.prind_id = u.id
-            WHERE n.drejtim_id = $drejtim_id AND n.klasa LIKE '$klasa%'
+            WHERE n.drejtim_id = ? AND n.klasa LIKE ?
             ORDER BY n.emri ASC
         ";
-    
-        $result = $this->conn->query($sql);
-        return $result->fetch_all(MYSQLI_ASSOC);
+        $like = addcslashes((string) $klasa, '%_\\') . '%';
+        return $this->fetchAll($sql, 'is', [(int) $drejtim_id, $like]);
     }
     
 
@@ -219,46 +224,33 @@ class Nxenesi extends Database {
                 d.drejtimi
             FROM nxenesit n
             LEFT JOIN drejtimet d ON n.drejtim_id = d.id
-            WHERE n.prind_id = $prind_id
+            WHERE n.prind_id = ?
             ORDER BY n.emri ASC
         ";
-    
-        $result = $this->conn->query($sql);
-        return $result->fetch_all(MYSQLI_ASSOC);
+        return $this->fetchAll($sql, 'i', [(int) $prind_id]);
     }
 
     public function nxenesit_e_prind($prind_id) {
 
-    $sql = "
-        SELECT 
-            n.id,
-            n.emri,
-            n.mbiemri,
-            n.klasa,
-            d.drejtimi,
-            k.emri AS kujdestar_emri,
-            k.mbiemri AS kujdestar_mbiemri
-        FROM nxenesit n
-        LEFT JOIN drejtimet d ON n.drejtim_id = d.id
-        LEFT JOIN users k 
-            ON n.klasa = k.kujdestar_klasa AND k.roli = 'prof'
-        WHERE n.prind_id = ?
-        ORDER BY n.emri ASC
-    ";
+        $sql = "
+            SELECT 
+                n.id,
+                n.emri,
+                n.mbiemri,
+                n.klasa,
+                d.drejtimi,
+                k.emri AS kujdestar_emri,
+                k.mbiemri AS kujdestar_mbiemri
+            FROM nxenesit n
+            LEFT JOIN drejtimet d ON n.drejtim_id = d.id
+            LEFT JOIN users k 
+                ON n.klasa = k.kujdestar_klasa AND k.roli = 'prof'
+            WHERE n.prind_id = ?
+            ORDER BY n.emri ASC
+        ";
+        return $this->fetchAll($sql, 'i', [(int) $prind_id]);
+    }
 
-    $stmt = $this->conn->prepare($sql);
-    $stmt->bind_param("i", $prind_id);
-    $stmt->execute();
-    $res = $stmt->get_result();
-    return $res->fetch_all(MYSQLI_ASSOC);
-}
-
-    
-    
-    
-    
-    
-    
     
     public function nxenesit_sipas_klase_prof($klasa) {
         $sql = "
@@ -267,11 +259,10 @@ class Nxenesi extends Database {
                    u.telefoni
             FROM nxenesit n
             LEFT JOIN users u ON n.prind_id = u.id
-            WHERE n.klasa LIKE '$klasa'
+            WHERE n.klasa = ?
             ORDER BY n.emri ASC
         ";
-        $res = $this->conn->query($sql);
-        return $res ? $res->fetch_all(MYSQLI_ASSOC) : [];
+        return $this->fetchAll($sql, 's', [(string) $klasa]);
     }
     
     public function kerko_nxenesin_klase($klasa, $search){
@@ -281,33 +272,13 @@ class Nxenesi extends Database {
                    u.telefoni
             FROM nxenesit n
             LEFT JOIN users u ON n.prind_id = u.id
-            WHERE n.klasa LIKE '$klasa'
-              AND (n.emri LIKE '%$search%' OR n.mbiemri LIKE '%$search%')
+            WHERE n.klasa = ?
+              AND (n.emri LIKE ? OR n.mbiemri LIKE ?)
             ORDER BY n.emri ASC
         ";
-        $res = $this->conn->query($sql);
-        return $res ? $res->fetch_all(MYSQLI_ASSOC) : [];
+        $like = '%' . $search . '%';
+        return $this->fetchAll($sql, 'sss', [(string) $klasa, $like, $like]);
     }
-    
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -320,39 +291,29 @@ class Nxenesi extends Database {
                 JOIN lendet l ON n.lenda_id = l.id 
                 WHERE n.nxenesi_id = ?
                 ORDER BY l.lenda ASC";
-
-        $stmt = $this->conn->prepare($sql);
-        $stmt->bind_param("i", $nxenesi_id);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        return $result->fetch_all(MYSQLI_ASSOC);
+        return $this->fetchAll($sql, 'i', [(int) $nxenesi_id]);
     }
 
 
     public function saveNota($nxenesi_id, $lenda_id, $gj1_p1, $gj1_p2, $gj2_p1, $gj2_p2) {
-        $check = $this->conn->prepare("SELECT id FROM notat WHERE nxenesi_id=? AND lenda_id=?");
-        $check->bind_param("ii", $nxenesi_id, $lenda_id);
-        $check->execute();
-        $res = $check->get_result();
+        $res = $this->run("SELECT id FROM notat WHERE nxenesi_id=? AND lenda_id=?", 'ii', [$nxenesi_id, $lenda_id])->get_result();
 
         if($res->num_rows > 0){
             // UPDATE
             $nota = $res->fetch_assoc();
-            $update = $this->conn->prepare("UPDATE notat SET gj1_p1=?, gj1_p2=?, gj2_p1=?, gj2_p2=? WHERE id=?");
-            $update->bind_param("iiiii", $gj1_p1, $gj1_p2, $gj2_p1, $gj2_p2, $nota['id']);
-            return $update->execute();
+            return $this->run(
+                "UPDATE notat SET gj1_p1=?, gj1_p2=?, gj2_p1=?, gj2_p2=? WHERE id=?",
+                'iiiii',
+                [$gj1_p1, $gj1_p2, $gj2_p1, $gj2_p2, $nota['id']]
+            ) instanceof mysqli_stmt;
         } else {
             // SHTO TE REJA
-            $insert = $this->conn->prepare("INSERT INTO notat (nxenesi_id, lenda_id, gj1_p1, gj1_p2, gj2_p1, gj2_p2) VALUES (?,?,?,?,?,?)");
-            $insert->bind_param("iiiiii", $nxenesi_id, $lenda_id, $gj1_p1, $gj1_p2, $gj2_p1, $gj2_p2);
-            return $insert->execute();
-
+            return $this->run(
+                "INSERT INTO notat (nxenesi_id, lenda_id, gj1_p1, gj1_p2, gj2_p1, gj2_p2) VALUES (?,?,?,?,?,?)",
+                'iiiiii',
+                [$nxenesi_id, $lenda_id, $gj1_p1, $gj1_p2, $gj2_p1, $gj2_p2]
+            ) instanceof mysqli_stmt;
         }
     }
 
-
-
-
 }
-
-?>

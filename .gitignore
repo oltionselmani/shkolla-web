@@ -11,3 +11,21 @@ error_log
 
 # Local overrides
 config/config.local.php
+
+# Ngarkimet e perdoruesve (dokumente aplikimi, foto profili, foto publikimesh).
+# Skedaret qe jane tashme ne git mbeten; vetem te rejat injorohen.
+public/public-backend/uploads/*
+!public/public-backend/uploads/.htaccess
+!public/public-backend/uploads/profili/
+public/public-backend/uploads/profili/*
+!public/public-backend/uploads/profili/default-profile.png
+!public/public-backend/uploads/profili/.htaccess
+
+# Paketa e gatshme per hosting (krijohet nga deploy/build.sh)
+build/
+
+# Foto te reja te publikimeve dhe biografive (te ngarkuara nga faqja)
+publikimet/publikim-backend/foto-publikimet/*
+!publikimet/publikim-backend/foto-publikimet/.htaccess
+publikimet/publikim-backend/biografite/*
+!publikimet/publikim-backend/biografite/.htaccess

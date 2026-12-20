@@ -1,69 +1,64 @@
 <?php
-require_once("Database.php");
+require_once __DIR__ . '/Database.php';
 
 class Publikimet extends Database {
 
+    /** Dosjet ku ruhen fotot. */
+    const DIR_PUBLIKIMET = '/publikimet/publikim-backend/foto-publikimet/';
+    const DIR_BIOGRAFITE = '/publikimet/publikim-backend/biografite/';
+
 
    public function krijo_publikimin($titulli, $njohuri, $fotot){
-    $titulli = $this->conn->real_escape_string(trim($titulli));
-    $njohuri = $this->conn->real_escape_string(trim($njohuri));
-    $user_id = $_SESSION['user_id'];
+    $titulli = trim($titulli);
+    $njohuri = trim($njohuri);
+    $user_id = current_user_id();
 
-    $fotonames = [];
+    $fotonames = [null, null, null, null];
 
-
-    $folder = __DIR__ . "/../publikimet/publikim-backend/foto-publikimet/";
-    if(!file_exists($folder)) mkdir($folder, 0777, true);
-
-    $allowed = ['image/jpeg','image/png','image/webp'];
+    $folder = APP_ROOT . self::DIR_PUBLIKIMET;
     $maxSize = 2 * 1024 * 1024; // 2MB
 
     for($i=0; $i<4; $i++){
-        if(isset($fotot['name'][$i]) && $fotot['error'][$i] == 0){
-            $type = $fotot['type'][$i];
-            $size = $fotot['size'][$i];
-            $tmp  = $fotot['tmp_name'][$i];
-
-            if(in_array($type, $allowed) && $size <= $maxSize){
-                $newName = time().'_'.$i.'_'.preg_replace("/[^a-zA-Z0-9.\-_]/","",$fotot['name'][$i]);
-
-                if(move_uploaded_file($tmp, $folder.$newName)){
-                    $fotonames[$i] = $newName;
-                }
+        if(isset($fotot['name'][$i]) && isset($fotot['error'][$i]) && $fotot['error'][$i] == UPLOAD_ERR_OK){
+            $file = [
+                'name'     => $fotot['name'][$i],
+                'type'     => $fotot['type'][$i],
+                'tmp_name' => $fotot['tmp_name'][$i],
+                'error'    => $fotot['error'][$i],
+                'size'     => $fotot['size'][$i],
+            ];
+            [$name, $err] = save_uploaded_image($file, $folder, (string) $i, $maxSize);
+            if ($name !== null) {
+                $fotonames[$i] = $name;
             }
         }
     }
 
-
-    for($i=0; $i<4; $i++){
-        if(!isset($fotonames[$i])) $fotonames[$i] = NULL;
-    }
-
-    $sql = "INSERT INTO publikimet (user_id, titulli, njohuri, foto_1, foto_2, foto_3, foto_4)
-            VALUES ('$user_id', '$titulli', '$njohuri', 
-                    '{$fotonames[0]}', '{$fotonames[1]}', '{$fotonames[2]}', '{$fotonames[3]}')";
-
-    return $this->conn->query($sql);
+    $this->run(
+        "INSERT INTO publikimet (user_id, titulli, njohuri, foto_1, foto_2, foto_3, foto_4) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        'issssss',
+        [$user_id, $titulli, $njohuri, $fotonames[0], $fotonames[1], $fotonames[2], $fotonames[3]]
+    );
+    return true;
 }
 
     // Fshi publikim
     public function fshiPublikimin($id) {
         $id = (int)$id;
     
-    
         $row = $this->getById($id);
         if(!$row) return false;
     
-        $folder = __DIR__ . "/../publikimet/publikim-backend/foto-publikimet/";
+        $folder = APP_ROOT . self::DIR_PUBLIKIMET;
         for($i=1; $i<=4; $i++){
-            $foto = $row['foto_'.$i] ?? null;
+            $foto = safe_filename($row['foto_'.$i] ?? null);
             if($foto && file_exists($folder.$foto)){
                 unlink($folder.$foto);
             }
         }
     
-        $sql = "DELETE FROM publikimet WHERE id='$id'";
-        return $this->conn->query($sql);
+        $this->run("DELETE FROM publikimet WHERE id = ?", 'i', [$id]);
+        return true;
     }
     
 
@@ -73,14 +68,13 @@ class Publikimet extends Database {
                 FROM publikimet
                 JOIN users ON publikimet.user_id = users.id
                 ORDER BY publikimet.created_at DESC
-                LIMIT $limit OFFSET $offset";
-        return $this->conn->query($sql);
+                LIMIT ? OFFSET ?";
+        return $this->run($sql, 'ii', [max(0, (int) $limit), max(0, (int) $offset)])->get_result();
     }
 
     // publikimet
     public function countAll(){
-        $sql = "SELECT COUNT(*) as total FROM publikimet";
-        return $this->conn->query($sql)->fetch_assoc()['total'];
+        return (int) $this->fetchOne("SELECT COUNT(*) as total FROM publikimet")['total'];
     }
 
     // Merr 1 publikim 
@@ -88,21 +82,19 @@ class Publikimet extends Database {
         $sql = "SELECT publikimet.*, users.emri, users.mbiemri
                 FROM publikimet
                 JOIN users ON publikimet.user_id = users.id
-                WHERE publikimet.id = '$id'";
-        return $this->conn->query($sql)->fetch_assoc();
+                WHERE publikimet.id = ?";
+        return $this->fetchOne($sql, 'i', [(int) $id]);
     }
 
 
     // Krijo biografin e profit
     public function krijo_biografine($emri, $mbiemri, $njohuri, $foto = null, $statusi = null){
-        $emri = $this->conn->real_escape_string($emri);
-        $mbiemri = $this->conn->real_escape_string($mbiemri);
-        $njohuri = $this->conn->real_escape_string($njohuri);
-        $statusi = $this->conn->real_escape_string($statusi);
-    
-        $sql = "INSERT INTO biografite (emri, mbiemri, statusi, njohuri, foto) 
-                VALUES ('$emri', '$mbiemri', '$statusi', '$njohuri', '$foto')";
-        return $this->conn->query($sql);
+        $this->run(
+            "INSERT INTO biografite (emri, mbiemri, statusi, njohuri, foto) VALUES (?, ?, ?, ?, ?)",
+            'sssss',
+            [$emri, $mbiemri, $statusi, $njohuri, $foto]
+        );
+        return true;
     }
 
 
@@ -110,22 +102,17 @@ class Publikimet extends Database {
     public function getAllBiografite($limit=100, $offset=0){
         $sql = "SELECT * FROM biografite
                 ORDER BY id DESC
-                LIMIT $limit OFFSET $offset";
-        return $this->conn->query($sql);
+                LIMIT ? OFFSET ?";
+        return $this->run($sql, 'ii', [max(0, (int) $limit), max(0, (int) $offset)])->get_result();
     }
 
     // Merr biografin sipas ID
     public function getBiografiaById($id){
-        $id = (int)$id;
-        $sql = "SELECT * FROM biografite WHERE id='$id'";
-        return $this->conn->query($sql)->fetch_assoc();
+        return $this->fetchOne("SELECT * FROM biografite WHERE id = ?", 'i', [(int) $id]);
     }
 
     public function countBiografite() {
-        $sql = "SELECT COUNT(*) as total FROM biografite";
-        $result = $this->conn->query($sql);
-        $row = $result->fetch_assoc();
-        return $row['total'];
+        return (int) $this->fetchOne("SELECT COUNT(*) as total FROM biografite")['total'];
     }
 
 
@@ -136,15 +123,16 @@ class Publikimet extends Database {
         if(!$row) return false;
 
         // fshi foton
-        if($row['foto']){
-            $folder = __DIR__ . "/../publikimet/publikim-backend/biografite/";
-            if(file_exists($folder.$row['foto'])){
-                unlink($folder.$row['foto']);
+        $foto = safe_filename($row['foto'] ?? null);
+        if($foto){
+            $folder = APP_ROOT . self::DIR_BIOGRAFITE;
+            if(file_exists($folder.$foto)){
+                unlink($folder.$foto);
             }
         }
 
-        $sql = "DELETE FROM biografite WHERE id='$id'";
-        return $this->conn->query($sql);
+        $this->run("DELETE FROM biografite WHERE id = ?", 'i', [$id]);
+        return true;
     }
 
     public function getLatestLajmet($limit = 3) {
@@ -153,15 +141,7 @@ class Publikimet extends Database {
                 LEFT JOIN users u ON p.user_id = u.id
                 ORDER BY p.created_at DESC 
                 LIMIT ?";
-        $stmt = $this->conn->prepare($sql);
-        $stmt->bind_param("i", $limit);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        return $result->fetch_all(MYSQLI_ASSOC);
+        return $this->fetchAll($sql, 'i', [(int) $limit]);
     }
 
-
-
-
 }
-?>

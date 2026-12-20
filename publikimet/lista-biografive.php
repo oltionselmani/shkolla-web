@@ -56,7 +56,8 @@ $result = $publikim->getAllBiografite(1000, 0);
                                   <i class="bi bi-eye"></i> Shiko
                               </a>
                               <form action="fshi-biografi.php" method="POST" onsubmit="return confirm('A je i sigurt që doni ta fshini këtë biografi?');" class="flex-grow-1 m-0">
-                                  <input type="hidden" name="id" value="<?= $row['id']; ?>">
+                                  <input type="hidden" name="id" value="<?= (int)$row['id']; ?>">
+                                  <?= csrf_field() ?>
                                   <button type="submit" class="btn btn-danger btn-sm w-100 h-100 shadow-sm">
                                       <i class="bi bi-trash"></i> Fshi
                                   </button>

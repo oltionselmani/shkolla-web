@@ -1,15 +1,12 @@
 <?php
-session_start();
+require_once __DIR__ . '/../../config/config.php';
+require_role('admin');
 include('../../classes/User.php');
 include('../admin-header.php');
 
 echo "<div class='container mt-5'>";
 
 
-if (!isset($_SESSION['is_admin']) || $_SESSION['is_admin'] !== true) {
-    header("Location: ../llogaria/login_form.php");
-    exit;
-}
 
 if ($_SERVER['REQUEST_METHOD'] == "POST") {
 

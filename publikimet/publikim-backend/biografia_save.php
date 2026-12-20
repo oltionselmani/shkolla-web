@@ -46,27 +46,15 @@ if($_SERVER['REQUEST_METHOD'] == 'POST') {
         $error_text[] = "Ju lutemi plotësoni njohurinë.";
     }
 
-    // FOTO 
+    // FOTO (opsionale). Lloji i skedarit kontrollohet në server, emri jepet i rastësishëm.
     $foto = $_FILES['foto'] ?? null;
-    $allowedTypes = ['image/jpeg','image/png','image/webp'];
     $maxSize = 2*1024*1024;
     $fotoName = null;
 
-    if($foto && isset($foto['name']) && $foto['error'] == 0){
-        if(!in_array($foto['type'], $allowedTypes)){
-            $error_text[] = "Foto duhet të jetë JPEG, PNG ose WEBP.";
-        } elseif($foto['size'] > $maxSize){
-            $error_text[] = "Foto nuk mund të jetë më shumë se 2MB.";
-        } else {
-            $uploadDir = "biografite/";
-            if(!is_dir($uploadDir)){
-                mkdir($uploadDir, 0755, true);
-            }
-            $fotoName = time() . "_" . basename($foto['name']);
-            $dest = $uploadDir . $fotoName;
-            if(!move_uploaded_file($foto['tmp_name'], $dest)){
-                $error_text[] = "Gabim gjatë ngarkimit të fotos.";
-            }
+    if(count($error_text) === 0 && $foto && isset($foto['error']) && $foto['error'] !== UPLOAD_ERR_NO_FILE){
+        [$fotoName, $err] = save_uploaded_image($foto, APP_ROOT . Publikimet::DIR_BIOGRAFITE, 'bio', $maxSize);
+        if($err){
+            $error_text[] = "Foto: " . $err;
         }
     }
 
@@ -75,7 +63,7 @@ if($_SERVER['REQUEST_METHOD'] == 'POST') {
         foreach($error_text as $err){
             echo "<p class='alert alert-danger'>$err</p>";
         }
-        echo "<a href='../biografia-publish.php' class='btn btn-outline-danger'>Kthehu tek forma</a>";
+        echo "<a href='../biografi-publish.php' class='btn btn-outline-danger'>Kthehu tek forma</a>";
         exit;
     }
 

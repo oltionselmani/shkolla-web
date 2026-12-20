@@ -1,0 +1,24 @@
+# Konfigurimi i Apache për hosting (InfinityFree, XAMPP etj.)
+
+# Mos listo përmbajtjen e dosjeve
+Options -Indexes
+
+DirectoryIndex index.php
+
+# Bllokon skedarët që nuk duhet të shihen nga interneti
+<FilesMatch "(?i)(\.(sql|md|log|example\.php|sh|bak|dist)|^\.git.*|^config\.local\.php)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Header-a sigurie
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
