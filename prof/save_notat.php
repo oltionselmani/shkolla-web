@@ -51,6 +51,12 @@ if($_SERVER['REQUEST_METHOD']=='POST') {
 
     // Ruaj në DB
     $nota = new Nxenesi();
+
+    // Profesori mund të vendosë nota vetëm për nxënësit e klasës së vet
+    if(!$nota->eshte_ne_klasen_e_profit($nxenesi_id, current_user_id())) {
+        deny_access('Ky nxënës nuk është në klasën tuaj.');
+    }
+
     if($nota->saveNota(
         $nxenesi_id,
         $lenda_id,

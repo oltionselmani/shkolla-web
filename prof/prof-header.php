@@ -1,12 +1,6 @@
-
 <?php
-require_once('../config/config.php');
-session_start();
-
-if(!isset($_SESSION['is_prof']) || !$_SESSION['is_prof']) {
-    header("Location: ../llogaria/login_form.php");
-    exit;
-}
+require_once __DIR__ . '/../config/config.php';
+require_role('prof');
 
 $prind_id   = $_SESSION['user_id'];
 $prind_emri = $_SESSION['user_name'];

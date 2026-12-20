@@ -1,6 +1,5 @@
 <?php
-require_once('config/config.php');
-session_start();
+require_once __DIR__ . '/config/config.php';
 
 $loggedIn = isset($_SESSION['user_id']);
 

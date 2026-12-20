@@ -11,6 +11,11 @@ $id = filter_var($id, FILTER_VALIDATE_INT);
 
 
 $nxenesi_data = $nx->find($id);
+
+// Profesori sheh vetëm nxënësit e klasës ku është kujdestar
+if($nxenesi_data && !$nx->eshte_ne_klasen_e_profit($id, current_user_id())) {
+    $nxenesi_data = null;
+}
 if(!$nxenesi_data){
     echo "<div class='container my-5'>
             <p class='alert alert-danger text-center'>Nxënësi nuk u gjet.</p>

@@ -23,7 +23,7 @@ if($_SERVER['REQUEST_METHOD']=="POST"){
 
     // ID
     if(isset($_POST['id']) && !empty($_POST['id'])) {
-        $id = $_POST['id'];
+        $id = (int) $_POST['id'];
     } else {
         $error[] = "ID e lendes mungon!";
     }

@@ -3,9 +3,14 @@ include('prof-header.php');
 include('../classes/Nxenesi.php');
 
 
-$id=$_GET['id'];
+$id=filter_var($_GET['id'] ?? 0, FILTER_VALIDATE_INT);
 $nx=new Nxenesi();
-$nxenesi=$nx->find($id);
+$nxenesi=$id ? $nx->find($id) : null;
+
+// Profesori sheh vetëm nxënësit e klasës ku është kujdestar
+if($nxenesi && !$nx->eshte_ne_klasen_e_profit($id, current_user_id())) {
+    $nxenesi = null;
+}
 
 if (!$nxenesi) {
     echo "<div class='container my-5'><p class='alert alert-danger text-center'>Nxënësi nuk u gjet.</p></div>";

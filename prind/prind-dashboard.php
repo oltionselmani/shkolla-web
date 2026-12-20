@@ -287,11 +287,11 @@ $chunks = array_chunk($profesoretArray, 4); // 4 cards per slide desktop (e ndry
             ], fn($f) => isset($f) && trim($f) !== '');
             ?>
             <?php if(count($fotos) > 0): ?>
-            <img src="<?= BASE_URL ?>publikimet/publikim-backend/foto-publikimet/<?= $fotos[0] ?>" 
+            <img src="<?= BASE_URL ?>publikimet/publikim-backend/foto-publikimet/<?= rawurlencode(reset($fotos)) ?>" 
             class="card-img-top" style="height:200px;object-fit:cover;">
             <?php endif; ?>
             <div class="card-body">
-            <small class="text-muted"><?= date("d M Y", strtotime($row['data'] ?? 'now')) ?></small>
+            <small class="text-muted"><?= date("d M Y", strtotime($row['created_at'] ?? 'now')) ?></small>
             <h5 class="fw-bold mt-2"><?= htmlspecialchars($row['titulli']) ?></h5>
             <p class="text-muted"><?= substr(strip_tags($row['njohuri']),0,120) ?>...</p>
             <a href="<?= BASE_URL ?>prind/publikim.php?id=<?= $row['id'] ?>" class="fw-semibold text-primary">

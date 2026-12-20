@@ -1,0 +1,9 @@
+# Dokumentet e aplikimeve (qertifikata e lindjes, dëftesa) janë të dhëna personale.
+# Nuk lejohet qasja direkte; profesorët i shohin përmes prof/dokument.php.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

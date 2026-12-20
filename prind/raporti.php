@@ -13,6 +13,11 @@ if(!$id){
 }
 
 $nxenesi = $nx->find($id);
+
+// Prindi sheh vetëm fëmijët e vet
+if($nxenesi && !$nx->eshte_femija_i_prindit($id, current_user_id())) {
+    $nxenesi = null;
+}
 if(!$nxenesi){
     echo "<div class='container mt-5 alert alert-danger shadow-sm'>Nxënësi nuk u gjet.</div>";
     exit;

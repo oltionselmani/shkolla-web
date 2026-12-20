@@ -1,0 +1,15 @@
+# Këtu lejohen vetëm foto. Asnjë skript nuk ekzekutohet nga kjo dosje.
+Options -Indexes
+<IfModule mod_authz_core.c>
+    Require all granted
+    <FilesMatch "(?i)\.(php\d?|phtml|phar|pl|py|cgi|sh|shtml|htaccess)$">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Allow from all
+    <FilesMatch "(?i)\.(php\d?|phtml|phar|pl|py|cgi|sh|shtml|htaccess)$">
+        Deny from all
+    </FilesMatch>
+</IfModule>

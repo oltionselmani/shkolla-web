@@ -13,6 +13,11 @@ if(!$id){
 }
 
 $nxenesi = $nx->find($id);
+
+// Profesori sheh vetëm nxënësit e klasës ku është kujdestar
+if($nxenesi && !$nx->eshte_ne_klasen_e_profit($id, current_user_id())) {
+    $nxenesi = null;
+}
 if(!$nxenesi){
     echo "<div class='container mt-5 alert alert-danger shadow-sm'>Nxënësi nuk u gjet.</div>";
     exit;

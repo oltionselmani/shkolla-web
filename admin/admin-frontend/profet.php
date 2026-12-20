@@ -61,7 +61,7 @@ if (isset($_POST['search']) && $_POST['search'] != '') {
                             <td><?= htmlspecialchars($p['kujdestar_klasa'] ?? '-') ?></td>
                             <td>
                                 <a href="<?= BASE_URL ?>admin/admin-frontend/prof_edit_form.php?id=<?= $p['id']; ?>" class="btn btn-warning btn-sm" style="width: 20%">Edit</a>
-                                <a href="<?= BASE_URL ?>admin/admin-backend/prof_fshi.php?id=<?= $p['id']; ?>" class="btn btn-danger btn-sm" style="width: 20%" onclick="return confirm('A je i sigurt që dëshiron ta fshish këtë prof?');">Fshi</a>
+                                <a href="<?= BASE_URL ?>admin/admin-backend/prof_fshi.php?id=<?= (int)$p['id'] ?><?= e(csrf_query()) ?>" class="btn btn-danger btn-sm" style="width: 20%" onclick="return confirm('A je i sigurt që dëshiron ta fshish këtë prof?');">Fshi</a>
                                 <a href="<?= BASE_URL ?>admin/admin-frontend/cakto_klasen.php?id=<?= $p['id']; ?>" class="btn btn-primary btn-sm" style="width: 50%">Cakto Klasën</a>
                             </td>
                         </tr>

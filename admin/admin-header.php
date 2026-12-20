@@ -1,11 +1,6 @@
 <?php
-session_start();
-define('BASE_URL','http://localhost/kuvendi-lezhes/');
-
-if(!isset($_SESSION['is_admin']) || !$_SESSION['is_admin']) {
-    header("Location: ../llogaria/login_form.php");
-    exit;
-}
+require_once __DIR__ . '/../config/config.php';
+require_role('admin');
 ?>
 
 <!-- ================= NAVBAR ================= -->

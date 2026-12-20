@@ -4,11 +4,11 @@ include('../admin-header.php');
 
 echo "<div class='container mt-5'>";
 
-if($_SERVER['REQUEST_METHOD']= "POST") {
+if($_SERVER['REQUEST_METHOD'] == "POST") {
 
     $errors=[];
 
-    $id=$_POST['id'] ?? '';
+    $id=filter_var($_POST['id'] ?? '', FILTER_VALIDATE_INT);
     $emri=htmlspecialchars(strip_tags(trim($_POST['emri'] ?? '')));
     $mbiemri=htmlspecialchars(strip_tags(trim($_POST['mbiemri'] ?? '')));
     $email=htmlspecialchars(strip_tags(trim($_POST['email'] ?? '')));
